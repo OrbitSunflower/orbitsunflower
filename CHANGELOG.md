@@ -7,7 +7,7 @@ version is below 1.0.0 the on-disk formats and the Go API may change.
 
 ## [Unreleased]
 
-## [0.1.0]
+## [0.1.0] - 2026-12-31
 
 First public release. Prototype; never flown, no external security review.
 
