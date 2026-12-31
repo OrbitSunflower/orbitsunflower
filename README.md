@@ -14,8 +14,8 @@ alternative root: it carries a signed copy of the existing DNS.
 
 ```mermaid
 flowchart LR
-  auth["Authoritative DNS servers"] -->|"records + DNSSEC"| ground["Ground station\ncollect & sign (×2)"]
-  ground -->|"signed bundle\n(one-way, repeated)"| node["Isolated node\nverify once, then serve"]
+  auth["Authoritative DNS servers"] -->|"records + DNSSEC"| ground["Ground station<br/>collect & sign (×2)"]
+  ground -->|"signed bundle<br/>(one-way, repeated)"| node["Isolated node<br/>verify once, then serve"]
   client["DNS client"] -->|"query"| node
   node -->|"answer + status (EDE)"| client
 ```
@@ -44,7 +44,8 @@ so in every answer.
    on the path is dropped before it can disrupt reassembly; the node keeps up to
    four partial files and never has to reply.
 3. **Check.** The node verifies the whole DNSSEC chain once, on load, against
-   the trust anchors. One altered record makes the whole bundle refuse.
+   the trust anchors. If one record is altered, the node refuses
+   the whole bundle.
 4. **Answers.** The node always states the data's status with DNS Extended
    Errors ([RFC 8914](https://www.rfc-editor.org/rfc/rfc8914)): 3 stale data,
    5 name without DNSSEC (vouched for by the ground), 7 signature expired,
@@ -200,9 +201,8 @@ go test -tags prelaunch ./...
 go test ./internal/orbit -run xxx -fuzz FuzzAnswer -fuzztime 60s
 ```
 
-Dependencies: miekg/dns 1.1.74, fxamacker/cbor 2.10.0, x448/float16 0.8.4 and
-golang.org/x; their licences are in [licenses/](licenses/) and pinned in
-`go.sum`.
+Dependencies, pinned in `go.sum`: miekg/dns 1.1.74, fxamacker/cbor 2.10.0, x448/float16 0.8.4 and
+golang.org/x. Their licences are in [licenses/](licenses/).
 
 Licence: MIT (see [LICENSE](LICENSE)). This document is also available in
 [Italian](README.it.md).

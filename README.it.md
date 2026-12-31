@@ -15,8 +15,8 @@ già esiste.
 
 ```mermaid
 flowchart LR
-  auth["Server DNS autorevoli"] -->|"record + DNSSEC"| ground["Stazione di terra\nraccoglie e firma (×2)"]
-  ground -->|"pacchetto firmato\n(un verso, ripetuto)"| node["Nodo isolato\nverifica una volta, poi serve"]
+  auth["Server DNS autorevoli"] -->|"record + DNSSEC"| ground["Stazione di terra<br/>raccoglie e firma (×2)"]
+  ground -->|"pacchetto firmato<br/>(un verso, ripetuto)"| node["Nodo isolato<br/>verifica una volta, poi serve"]
   client["Client DNS"] -->|"domanda"| node
   node -->|"risposta + stato (EDE)"| client
 ```
@@ -203,7 +203,7 @@ go test -tags prelaunch ./...
 go test ./internal/orbit -run xxx -fuzz FuzzAnswer -fuzztime 60s
 ```
 
-Dipendenze: miekg/dns 1.1.74, fxamacker/cbor 2.10.0, x448/float16 0.8.4 e
-golang.org/x; le licenze sono in [licenses/](licenses/) e fissate in `go.sum`.
+Dipendenze, fissate in `go.sum`: miekg/dns 1.1.74, fxamacker/cbor 2.10.0, x448/float16 0.8.4 e
+golang.org/x. Le licenze sono in [licenses/](licenses/).
 
 Licenza: MIT (vedi [LICENSE](LICENSE)). In inglese: [README.md](README.md).
