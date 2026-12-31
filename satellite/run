@@ -1,0 +1,13 @@
+#!/bin/sh
+# Entry point for OPS-SAT PRETTY: runs as user exp in $HOME, stays in the
+# foreground, needs no network and leaves its results in toGround/.
+cd "$(dirname "$0")" || exit 1
+rm -rf toGround node.key node.pub
+mkdir -p toGround
+export GOMAXPROCS=1 GOMEMLIMIT=64MiB
+timeout 240 nice -n 10 ./orbitsunflower experiment -bundle bundle.orbit -ground ground.pub \
+  -anchor anchor.ds -node node -out toGround > toGround/log.txt 2>&1
+code=$?
+echo "exit code: $code" >> toGround/log.txt
+rm -f node.key
+exit "$code"

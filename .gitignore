@@ -1,0 +1,22 @@
+# Secrets and generated artifacts — never commit.
+*.key
+*.pub
+*.orbit
+*.state
+*.state.*
+*.lock
+*.bak
+
+# Built binary.
+/orbitsunflower
+
+# Release build output.
+/dist/
+
+# Demo and experiment output.
+/demo/
+/toGround/
+
+# Satellite package artifacts.
+/satellite/*.tar.gz
+/satellite/anchor.ds

@@ -1,0 +1,86 @@
+name: release
+
+# Builds reproducible binaries, their SHA256SUMS and a provenance attestation on
+# a v* tag, and uploads them as artifacts. It does NOT create the GitHub release:
+# that is done by hand with gh, so the release is attributed to a person.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # for the provenance attestation
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build (reproducible)
+        run: |
+          mkdir dist
+          for pair in linux/amd64 linux/arm64 linux/arm darwin/amd64 darwin/arm64; do
+            os=${pair%/*}; arch=${pair#*/}
+            GOOS=$os GOARCH=$arch GOARM=7 CGO_ENABLED=0 \
+              go build -trimpath -ldflags="-s -w -X main.buildVersion=${GITHUB_REF_NAME}" \
+              -o "dist/orbitsunflower-${os}-${arch}" ./cmd/orbitsunflower
+          done
+      - name: Verify clean VCS stamp (reproducible)
+        working-directory: dist
+        run: |
+          for bin in orbitsunflower-*; do
+            if ! go version -m "$bin" | grep -q "vcs.modified=false"; then
+              echo "$bin has no clean VCS stamp" >&2
+              exit 1
+            fi
+          done
+      - name: Third-party licences (one flat file)
+        run: |
+          mc=$(go env GOMODCACHE)
+          # Enumerate deps outside the pipe, so the loop runs in this shell and a
+          # missing licence can abort the whole step (exit from a piped while runs
+          # in a subshell and would not stop it).
+          deps=$(go version -m dist/orbitsunflower-linux-amd64 | awk '$1=="dep"{print $2, $3}' | sort -u)
+          {
+            echo "Third-party licences bundled in the OrbitSunflower binaries."
+            echo
+            while read -r path ver; do
+              [ -n "$path" ] || continue
+              esc=$(printf '%s' "$path" | sed -E 's/([A-Z])/!\l&/g') # module cache escapes uppercase
+              dir="$mc/$esc@$ver"
+              echo "=== $path $ver ==="
+              if [ -f "$dir/LICENSE" ]; then
+                cat "$dir/LICENSE"
+              else
+                echo "no licence file found for $path $ver in $dir" >&2
+                exit 1
+              fi
+              echo
+            done <<< "$deps"
+            echo "=== Go standard library and runtime ==="
+            cat "$(go env GOROOT)/LICENSE"
+          } > dist/THIRD_PARTY_LICENSES.txt
+          cp LICENSE dist/
+      - name: Checksums (flat names, self-checked)
+        working-directory: dist
+        run: |
+          sha256sum orbitsunflower-* LICENSE THIRD_PARTY_LICENSES.txt > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Provenance attestation (covers the binaries)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'dist/orbitsunflower-*'
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.ref_name }}
+          path: dist/

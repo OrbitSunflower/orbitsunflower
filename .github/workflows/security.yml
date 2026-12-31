@@ -1,0 +1,35 @@
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays, 04:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: gosec
+        # The remaining global exclusions are all intentional and reviewed:
+        #  G104  best-effort Close/WriteTo on error paths, flag.Parse (ExitOnError)
+        #  G115  by-spec uint32 RRSIG times, resolveSerial, length conversions
+        #  G301  output directories are public
+        #  G304  file paths come from operator command-line flags
+        #  G703  the output directory is operator-chosen
+        # G302, G306 and G404 are suppressed per line with #nosec and a reason.
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -exclude=G104,G115,G301,G304,G703 ./...
