@@ -541,25 +541,37 @@ func TestInsecurePastHoldIsEDE22(t *testing.T) {
 	}
 }
 
-// With CD set the node returns the expired data unusable (no AD), rather than
-// SERVFAIL.
-func TestCheckingDisabledReturnsExpiredData(t *testing.T) {
-	r := build(t, nil)
-	n := r.node(t, ModeStrict)
+// CD must not lift the refusal of expired data: some forwarders set CD without
+// validating, and their clients would get it with no warning.
+func TestCheckingDisabledDoesNotReturnExpiredData(t *testing.T) {
+	for _, mode := range []Mode{ModeTTL, ModeStrict, ModeHold} {
+		r := build(t, nil)
+		n := r.node(t, mode)
+		at := int64(t0 + 400*day) // past the signatures and past the hold date
+		for _, name := range []string{"rover.mars.internal.", "nope.mars.internal."} {
+			m := queryCD(t, n, name, dns.TypeAAAA, at, true)
+			if m.Rcode != dns.RcodeServerFailure || len(m.Answer) != 0 || len(m.Ns) != 0 || m.AuthenticatedData {
+				t.Fatalf("mode %v, %s: CD returned expired data: rcode %d, %d answers", mode, name, m.Rcode, len(m.Answer))
+			}
+		}
+	}
+}
+
+// Before the hold date CD changes nothing: held data is still served, marked as
+// expired and without AD.
+func TestCheckingDisabledKeepsHeldAnswers(t *testing.T) {
+	n := build(t, nil).node(t, ModeHold)
 	m := queryCD(t, n, "rover.mars.internal.", dns.TypeAAAA, t0+20*day, true)
-	if m.Rcode != dns.RcodeSuccess || len(m.Answer) == 0 {
-		t.Fatalf("CD did not return the expired data: rcode %d, %d answers", m.Rcode, len(m.Answer))
+	if m.Rcode != dns.RcodeSuccess || len(m.Answer) == 0 || m.AuthenticatedData {
+		t.Fatalf("held data with CD: rcode %d, %d answers, ad %v", m.Rcode, len(m.Answer), m.AuthenticatedData)
 	}
-	if m.AuthenticatedData {
-		t.Fatal("CD data claimed to be authenticated")
-	}
-	if !hasEDE(m, dns.ExtendedErrorCodeSignatureExpired) {
-		t.Fatal("CD data lacked the expired-signature error")
+	if !hasEDE(m, dns.ExtendedErrorCodeStaleAnswer) || !hasEDE(m, dns.ExtendedErrorCodeSignatureExpired) {
+		t.Fatal("held data with CD lacked EDE 3 or 7")
 	}
 }
 
 // A pinned security type (TLSA) is never served with an expired signature in
-// hold mode, not even with CD set: SERVFAIL with EDE 7.
+// hold mode, with or without CD: SERVFAIL with EDE 7.
 func TestPinnedTypeNeverHeld(t *testing.T) {
 	n := &Node{Mode: ModeHold, bundle: &Bundle{Created: t0, HoldUntil: t0 + 100*day}, sets: map[setKey]*rrset{}, names: map[string]bool{"x.": true}, nsec: map[string][]*rrset{}, complete: []string{"x."}}
 	tlsa := &dns.TLSA{Hdr: dns.RR_Header{Name: "_443._tcp.host.x.", Rrtype: dns.TypeTLSA, Class: dns.ClassINET, Ttl: 3600}, Usage: 3, Selector: 1, MatchingType: 1, Certificate: "abcd"}
@@ -570,10 +582,10 @@ func TestPinnedTypeNeverHeld(t *testing.T) {
 	if m.Rcode != dns.RcodeServerFailure || !hasEDE(m, dns.ExtendedErrorCodeSignatureExpired) {
 		t.Fatalf("expired TLSA served without CD: rcode %d ede %d", m.Rcode, ede(m))
 	}
-	// With CD the client checks for itself, so the data comes back, no AD, EDE 7.
+	// CD does not change that.
 	m = queryCD(t, n, "_443._tcp.host.x.", dns.TypeTLSA, t0+20*day, true)
-	if m.Rcode != dns.RcodeSuccess || len(m.Answer) == 0 || m.AuthenticatedData || !hasEDE(m, dns.ExtendedErrorCodeSignatureExpired) {
-		t.Fatalf("CD did not return the expired TLSA unusable: rcode %d answers %d ad %v ede %d", m.Rcode, len(m.Answer), m.AuthenticatedData, ede(m))
+	if m.Rcode != dns.RcodeServerFailure || len(m.Answer) != 0 || !hasEDE(m, dns.ExtendedErrorCodeSignatureExpired) {
+		t.Fatalf("expired TLSA served with CD: rcode %d answers %d ede %d", m.Rcode, len(m.Answer), ede(m))
 	}
 }
 

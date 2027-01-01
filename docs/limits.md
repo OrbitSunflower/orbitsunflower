@@ -24,7 +24,7 @@ traffic, and has not had an external security review.
   that proof and trusts the bundle signature.
 - **DNS over TLS/HTTPS for `pack`.** `pack` queries a recursive resolver over
   plain DNS.
-- **Key rotation.** The ground key is single and cannot be rotated in v0.1.0.
+- **Key rotation.** The ground key is single and cannot be rotated yet.
 - **Operating systems.** Linux and macOS are exercised in CI. Other Unix systems
   are untested, and some (Solaris, illumos) do not compile, because the file lock
   uses `flock`. Windows is not supported.
@@ -42,6 +42,11 @@ traffic, and has not had an external security review.
   `ttl`, `strict` and `hold` alike, because it has no record of how much time has
   passed. The lost-memory indication (EDE 0, no AD) appears only when the node
   can see the bundle is past expiry, and only in `hold`.
+- **Forwarders.** A forwarder that does not validate DNSSEC passes held data on,
+  usually without the Extended DNS Errors, so its clients cannot tell that the
+  signatures have expired. One set to serve stale data can keep answering from
+  its cache past `HoldUntil`, and the node cannot prevent it. See
+  [operations.md](operations.md#forwarders).
 - **No rate limiting.** `serve` does not limit queries and must not be exposed on
   the public Internet.
 

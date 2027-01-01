@@ -42,6 +42,28 @@ see its options.
   system clock itself is still wrong.
 - `version` — print the version and the build revision.
 
+## Forwarders
+
+Query the node directly where you can: only then do applications see the state of
+the data as the node reports it. If a forwarder is needed, test it with expired
+data before the isolation begins.
+
+Tested in front of the node with one signed zone, in the versions shipped with
+Ubuntu 24.04, 26.04 and 26.10: dnsmasq, Unbound, BIND, PowerDNS Recursor, Knot
+Resolver and systemd-resolved.
+
+- **With DNSSEC validation**, all of them answer SERVFAIL for held data. That is
+  correct: the signatures have expired.
+- **Without validation**, all of them pass held data on, and none reports that it
+  has expired, except dnsmasq, which passes on the Extended DNS Errors in the
+  first answer but not in those from its cache.
+- **Past the signatures in `strict`, or past `HoldUntil`**, all of them answer
+  SERVFAIL. With v0.1.0, BIND and Knot Resolver without validation still returned
+  the data.
+- **Do not let a forwarder serve stale data.** With `stale-answer-enable` in
+  BIND, `serve-expired` in Unbound or `--use-stale-cache` in dnsmasq, it can go
+  on answering from its cache past `HoldUntil`.
+
 ## State, backup and lock
 
 After each successful load the node writes two state copies and an atomic copy

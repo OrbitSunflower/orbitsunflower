@@ -65,7 +65,7 @@ il nodo riparte dall'altro invece di fermarsi.
 ## Installazione
 
 ```sh
-go install github.com/OrbitSunflower/orbitsunflower/cmd/orbitsunflower@v0.1.0
+go install github.com/OrbitSunflower/orbitsunflower/cmd/orbitsunflower@v0.1.1
 ```
 
 I binari rilasciati hanno un file `SHA256SUMS` e un'attestazione di provenienza.
@@ -128,9 +128,11 @@ Con nomi veri di Internet (il comando interroga 1.1.1.1; cambialo con
   ed EDE 7 e la data limite, fino a `HoldUntil`; dopo è SERVFAIL con EDE 7. Un
   client che verifica DNSSEC per conto suo li rifiuta comunque.
 - TLSA, SMIMEA, SSHFP, OPENPGPKEY e CERT non sono **mai** serviti con firma
-  scaduta in `hold` (SERVFAIL, EDE 7), a meno che la domanda non abbia il bit
-  CD, nel qual caso i dati grezzi escono senza AD come per ogni altro tipo
-  ([RFC 4035 §3.2.2](https://www.rfc-editor.org/rfc/rfc4035#section-3.2.2)).
+  scaduta in `hold` (SERVFAIL, EDE 7).
+- Il bit CD non toglie un rifiuto. L'RFC 4035
+  ([§3.2.2](https://www.rfc-editor.org/rfc/rfc4035#section-3.2.2)) dice che in
+  quel caso un server dovrebbe (SHOULD) restituire i dati, ma alcuni forwarder
+  impostano CD senza validare, e passerebbero dati scaduti senza avviso.
 - Un nome **non a bordo** è SERVFAIL con EDE 22, mai NXDOMAIN.
 - Un nome che la terra dichiara **senza DNSSEC** esce senza AD e con EDE 5;
   `pack` rifiuta di portarlo finché non ha provato, con un NSEC o NSEC3 firmato,
@@ -174,9 +176,13 @@ di quanto sia.
   il pacchetto è scaduto, e solo in `hold`.
 - La chiave di terra è una sola e non si può ruotare: se si perde il nodo non si
   aggiorna più, se viene rubata si possono firmare pacchetti falsi finché il
-  furto non si scopre. La rotazione è prevista dopo la v0.1.0.
+  furto non si scopre. La rotazione è prevista in una versione successiva.
 - La ricevuta prova che le risposte sono corrette e vengono dalla chiave del
   nodo; da sola non prova che il nodo fosse in orbita.
+- Un forwarder davanti al nodo può nascondere lo stato dei dati. Senza
+  validazione DNSSEC di solito perde gli Extended DNS Errors, e se è impostato
+  per servire dati vecchi può continuare a rispondere oltre la data limite. Vedi
+  [operazioni](docs/operations.md#forwarders).
 - `serve` non limita le richieste e non va esposto su Internet.
 - Linux e macOS sono i sistemi provati in CI. Gli altri Unix non sono provati e
   alcuni (come Solaris e illumos) non compilano, perché il blocco dei file usa

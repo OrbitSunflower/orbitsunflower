@@ -475,13 +475,10 @@ func (n *Node) resolve(req, resp *dns.Msg, opt *dns.OPT, now int64) {
 		default:
 			explain(opt, dns.ExtendedErrorCodeSignatureExpired, "signature expired, no path to refresh it")
 		}
-		// With CD set the client takes on validation itself, so return the data
-		// unusable rather than SERVFAIL (RFC 4035, 3.2.2), pinned security types
-		// included: the client asked for the raw data and will check it.
-		if req.CheckingDisabled {
-			resp.AuthenticatedData = false
-			return
-		}
+		// Refused even when the query sets CD. RFC 4035, section 3.2.2, says a
+		// server SHOULD return the data in that case, but some forwarders set CD
+		// without validating, and would hand expired data to clients that never
+		// asked for it. A client that does validate would reject it anyway.
 		resp.Answer, resp.Ns = nil, nil
 		resp.Rcode = dns.RcodeServerFailure
 		return

@@ -63,7 +63,7 @@ the node restarts from the other instead of stopping.
 ## Install
 
 ```sh
-go install github.com/OrbitSunflower/orbitsunflower/cmd/orbitsunflower@v0.1.0
+go install github.com/OrbitSunflower/orbitsunflower/cmd/orbitsunflower@v0.1.1
 ```
 
 Released binaries ship with a `SHA256SUMS` file and a provenance attestation.
@@ -125,9 +125,11 @@ With real Internet names (the command asks 1.1.1.1; change it with `-resolver`):
   EDE 3 and EDE 7 and the hold deadline, up to `HoldUntil`; after that it is
   SERVFAIL with EDE 7. A client that checks DNSSEC itself rejects it anyway.
 - TLSA, SMIMEA, SSHFP, OPENPGPKEY and CERT are **never** served with an expired
-  signature in `hold` (SERVFAIL, EDE 7), unless the query sets the CD bit, in
-  which case the raw data is returned without AD as for any other type
-  ([RFC 4035 §3.2.2](https://www.rfc-editor.org/rfc/rfc4035#section-3.2.2)).
+  signature in `hold` (SERVFAIL, EDE 7).
+- The CD bit does not lift a refusal. RFC 4035
+  ([§3.2.2](https://www.rfc-editor.org/rfc/rfc4035#section-3.2.2)) says a server
+  SHOULD return the data in that case, but some forwarders set CD without
+  validating, and would pass expired data on with no warning.
 - A name **not aboard** is SERVFAIL with EDE 22, never NXDOMAIN.
 - A name the ground lists as having **no DNSSEC** is served without AD and with
   EDE 5; `pack` refuses to carry such a name until it has proved, with a signed
@@ -171,9 +173,13 @@ than it is.
   past expiry, and only in `hold`.
 - The ground key is single and cannot be rotated: if it is lost the node can no
   longer be updated, and if it is stolen forged bundles can be signed until the
-  theft is noticed. Key rotation is planned for after v0.1.0.
+  theft is noticed. Key rotation is planned for a later release.
 - The receipt proves the answers are correct and come from the node's key; on
   its own it does not prove the node was in orbit.
+- A forwarder in front of the node can hide the state of the data. Without DNSSEC
+  validation it usually drops the Extended DNS Errors, and if it is set to serve
+  stale data it can go on answering past the hold deadline. See
+  [operations](docs/operations.md#forwarders).
 - `serve` does not rate-limit queries and must not be exposed on the Internet.
 - Linux and macOS are the systems exercised in CI. Other Unix systems are
   untested, and some (such as Solaris and illumos) do not compile, because the

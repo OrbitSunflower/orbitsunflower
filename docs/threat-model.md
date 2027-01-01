@@ -58,7 +58,7 @@ Everything else is verified against those.
 ## Residual risks
 
 - **Ground key theft.** A single ground key; if stolen, forged bundles can be
-  signed until the theft is noticed. There is no rotation in v0.1.0.
+  signed until the theft is noticed. There is no rotation yet.
 - **A future-dated bundle.** The node trusts the ground's signed creation date,
   so a bundle dated in the future moves the saved clock forward. The ground
   clock must be correct before signing.
@@ -68,4 +68,9 @@ Everything else is verified against those.
   (`ttl`, `strict`, `hold`): it has no way to know how much time has passed. The
   lost-memory indication (EDE 0, no AD) shows only when the node can see the
   bundle is past expiry, and only in `hold`.
+- **A forwarder in front of the node.** The node refuses expired data even when a
+  query sets the CD bit (`TestCheckingDisabledDoesNotReturnExpiredData`), because
+  some forwarders set it without validating. It cannot stop a forwarder from
+  dropping the Extended DNS Errors, or from serving stale answers out of its own
+  cache past the hold deadline. See [operations.md](operations.md#forwarders).
 - **No external review.** The code has not been audited.
