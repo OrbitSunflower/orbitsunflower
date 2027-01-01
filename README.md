@@ -1,16 +1,19 @@
 # OrbitSunflower
 
-**DNS that keeps working when Earth goes silent.**
+**DNS for Mars and other isolated networks.**
 
-OrbitSunflower is a DNS resolver for networks that stay isolated for weeks — the
-Moon, Mars, satellites, or remote sites on Earth. The ground collects the
-records, keys and signatures up to the root, signs them twice (Ed25519 and
-ML-DSA-65), and sends them as one bundle. The node verifies the whole DNSSEC
-chain once, on load, and answers with no upstream server. It is not an
-alternative root: it carries a signed copy of the existing DNS.
+OrbitSunflower is a DNS resolver for networks that can stay isolated for days or
+weeks: on Mars and the Moon, but also on ships and polar bases. The ground
+collects the records, keys and signatures up to the root, signs them twice
+(Ed25519 and ML-DSA-65), and sends them as one bundle. The node verifies the
+whole DNSSEC chain once, on load, and answers with no upstream server. It is not
+an alternative root: it carries a signed copy of the existing DNS.
 
 > **Status: prototype.** It has never flown, never served production traffic,
 > and has not had an external security review.
+> [Website](https://orbitsunflower.com/en/) ·
+[Internet-Draft](https://datatracker.ietf.org/doc/draft-ferro-tiptop-orbitsunflower/)
+(an individual proposal, not an IETF standard)
 
 ```mermaid
 flowchart LR
@@ -155,8 +158,9 @@ than it is.
 
 - `pack` queries a recursive resolver over plain DNS; DNS over TLS or HTTPS is
   not implemented.
-- The ARM build is produced by `satellite/package.sh`; it has not been tested on
-  real hardware.
+- The 32-bit ARM build of v0.1.1 was tested on an ARM server (AWS Graviton2, in
+  32-bit mode). The package made by `satellite/package.sh` has run only in
+  emulation, never on satellite hardware.
 - The link is simulated: chunks do not yet travel over a radio or QUIC.
 - Wildcards are not expanded: a query that would match a wildcard owner is
   SERVFAIL with EDE 22, never synthesised and never NXDOMAIN. A name below a
